@@ -105,7 +105,6 @@ void _sxw_sw_setup (RealF sizes[]) {
 void _sxw_generate_weather(void) {
   SW_WEATHER_INPUTS *w = SoilWatRun.WeatherIn;
   SW_WEATHER_HIST **wh = &SoilWatRun.RunIn.weathRunAllHist;
-  SW_WEATHER_SIM *ws = &SoilWatRun.WeatherSim;
   SW_SKY_INPUTS *sky = &SoilWatRun.RunIn.SkyRunIn;
 
   deallocateAllWeather(&SoilWatRun.RunIn.weathRunAllHist);

@@ -21,6 +21,7 @@
 1            # Sky cover
 1            # Wind speed
 1            # Relative humidity
+0            # Mean monthly downward surface shortwave radiation
 
 #--- Flags to fix small problems in weather inputs
 0           # Swap min/max if min > max (air temperature, relative humidity)

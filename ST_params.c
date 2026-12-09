@@ -755,7 +755,7 @@ static void _bmassflags_init( void) {
    /* -- do avg file first, otherwise it may get deleted by match
     *    with BMassPre and then not be there for specific delete.
     */
-  DirName(Parm_name(F_BMassAvg), bMassAvgFile);
+  DirName(Parm_name(F_BMassAvg), bMassAvgFile, &LogInfo);
   if (DirExists(bMassAvgFile)) {
     strcpy(inbuf, Parm_name(F_BMassAvg));
     if (!RemoveFiles(inbuf, FALSE, maxDepthRemove, &LogInfo) )
@@ -766,7 +766,7 @@ static void _bmassflags_init( void) {
     MkDir(bMassAvgFile, &LogInfo);
   }
 
-  DirName(Parm_name(F_BMassPre), bMassPreFile);
+  DirName(Parm_name(F_BMassPre), bMassPreFile, &LogInfo);
   if (DirExists(bMassPreFile)) {
     strcpy(inbuf, Parm_name(F_BMassPre));
     strcat(inbuf, "*.csv");
@@ -861,7 +861,7 @@ static void _mortflags_init( void) {
    /* -- do avg file first, otherwise it may get deleted by match
     *    with MortPre and then not be there for specific delete.
     */
-    DirName(Parm_name(F_MortAvg), mortAvgFile);
+    DirName(Parm_name(F_MortAvg), mortAvgFile, &LogInfo);
     if (DirExists(mortAvgFile)) {
       strcpy(inbuf, Parm_name(F_MortAvg));
       if (!RemoveFiles(inbuf, FALSE, maxDepthRemove, &LogInfo) )
@@ -872,7 +872,7 @@ static void _mortflags_init( void) {
       MkDir(mortAvgFile, &LogInfo);
     }
 
-    DirName(Parm_name(F_MortAvg), mortPreFile);
+    DirName(Parm_name(F_MortAvg), mortPreFile, &LogInfo);
     if (DirExists(mortPreFile)) {
       strcpy(inbuf, Parm_name(F_MortPre));
       strcat(inbuf, "*.csv");

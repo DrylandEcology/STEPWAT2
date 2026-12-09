@@ -16,3 +16,7 @@
 
 # Number of precipitation events per day
 1.0	1.0	1.0	1.0	1.0	1.0	1.0	1.0	1.0	1.0	1.0	1.0
+
+# Downward surface shortwave radiation
+# (weathsetup.in: flag to use; define units)
+NAN	NAN	NAN	NAN	NAN	NAN	NAN	NAN	NAN	NAN	NAN	NAN

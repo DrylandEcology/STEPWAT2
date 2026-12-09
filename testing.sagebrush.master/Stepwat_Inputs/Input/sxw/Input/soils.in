@@ -1,8 +1,8 @@
 # Soil layer definitions
-# Location: 
+# Location:
 #
 # depth = (cm) lower limit of layer; layers must be in order of depth.
-# matricd = (g/cm^3) bulk density of soil in this layer.
+# density = (g / cm^3) soil density (bulk or matric, see parameter in siteparam.in)
 # gravel_content = the percent volume of each layer composed of gravel (i.e., particles > 2mm)
 # evco = (frac) proportion of total baresoil evap from this layer.
 # trco = (frac) proportion of total transpiration from this layer for each vegetation type
@@ -14,7 +14,7 @@
 # Note that the evco and trco columns must sum to 1.0 or they will
 # be normalized.
 # Soil texture data for 3 top layers from Trace's MT data. Rest of soil texture from STATSGO.
-# Note: matricd, evco, soil temp for all soil layers from Bradford & Lauenroth 2006 Appendix.
+# Note: density, evco, soil temp for all soil layers from Bradford & Lauenroth 2006 Appendix.
 
  # depth   density    %gravel    %sand    %clay    %om    imperm    soiltemp    evco   trco_treeNL   trco_treeBL    trco_shrub    trco_forbs   trco_grassC3   trco_grassC4
  10.000      1.430      0.000    0.450     0.18    0.0     0.000       0.186   0.500         0.100         0.100   0.211234509   0.306575568    0.306575568    0.306575568

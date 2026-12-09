@@ -1063,6 +1063,7 @@ void load_cell(int row, int col){
             gridCells[row][col].mySoils.num_layers,
             gridCells[row][col].mySoils.depth,
             gridCells[row][col].mySoils.matricd,
+            SW_MATRIC,
             gridCells[row][col].mySoils.gravel,
             gridCells[row][col].mySoils.evco,
             gridCells[row][col].mySoils.trco_treeNL,

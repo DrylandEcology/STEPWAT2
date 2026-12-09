@@ -169,7 +169,7 @@ void SXW_Init( Bool init_SW, char *f_roots ) {
   _read_files();
   if(f_roots != NULL) {
 	  //Copy the directory for the sxwroots files
-	  DirName(*_sxwfiles[0], roots);
+	  DirName(*_sxwfiles[0], roots, &LogInfo);
 	  strcat(roots, f_roots);
 	  free(*_sxwfiles[0]);
 	  _sxwfiles[0] = &SXW->f_roots;
@@ -252,7 +252,8 @@ static void SXW_Reinit(char* SOILWAT_file, Bool zeroOutArrays) {
     // SOILWAT2's input files
     DirName(
         SoilWatDomain.SW_PathInputs.txtInFiles[eFirst],
-        SoilWatDomain.SW_PathInputs.SW_ProjDir
+        SoilWatDomain.SW_PathInputs.SW_ProjDir,
+        &LogInfo
     );
 
     SW_CTL_setup_domain(ST_rank, worldSize, FALSE, runSimLen, &SoilWatDomain, &LogInfo);
@@ -263,8 +264,10 @@ static void SXW_Reinit(char* SOILWAT_file, Bool zeroOutArrays) {
     SoilWatDomain.OutDom.print_SW_Output = SuperGlobals.storeAllIterations;
     SoilWatDomain.OutDom.storeAllIterations = SuperGlobals.storeAllIterations;
 
-    // Some of SOILWAT2's dynamic memory requires full information on start/end years
-    SoilWatDomain.endyr = SoilWatDomain.startyr + SuperGlobals.runModelYears;
+    // SOILWAT2 allocates per-year memory (e.g., weather history, vegetation, CO2)
+    // for the years `startyr` to `endyr`; STEPWAT2 simulates `runModelYears` years
+    // (`startyr` to `startyr + runModelYears - 1`, inclusive)
+    SoilWatDomain.endyr = SoilWatDomain.startyr + SuperGlobals.runModelYears - 1;
     SoilWatDomain.endend = Time_get_lastdoy_y(SoilWatDomain.endyr);
 
     SW_CTL_setup_model(&SoilWatRun, zeroOutArrays, &LogInfoSW);
@@ -284,6 +287,17 @@ static void SXW_Reinit(char* SOILWAT_file, Bool zeroOutArrays) {
 
  	// initialize simulation run (based on user inputs)
  	SW_CTL_init_run(&SoilWatRun, &LogInfoSW, &LogInfoSW);
+
+    // prepare simulation once before the first simulated year
+    // (initialize vegetation; SOILWAT2 requires veg_method 0 with STEPWAT2)
+    SW_CTL_prepare_simulation(
+        &SoilWatDomain,
+        NULL,
+        &SoilWatRun,
+        &SoilWatRun,
+        &LogInfoSW,
+        &LogInfoSW
+    );
 
     SW_DOM_soilProfile(
         &SoilWatDomain.netCDFInput,
@@ -814,7 +828,7 @@ static void _read_watin(void) {
 
    while( GetALine(f, inbuf, MAX_FILENAMESIZE, &LogInfo) ) {
      if (++lineno == (eOutput + 1)) {
-	   DirName(SXW->f_watin, outString);
+	   DirName(SXW->f_watin, outString, &LogInfo);
        strcpy(_swOutDefName, outString);
        strcat(_swOutDefName, inbuf);
        found = TRUE;
