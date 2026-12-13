@@ -70,12 +70,6 @@ DispersalEvent* _lastEvent = NULL;
 sw_random_t dispersal_rng;
 
 /**
- * \brief TRUE if \ref dispersal_rng has already been seeded.
- * \ingroup SEED_DISPERSAL_PRIVATE
- */
-Bool isRNGSeeded = FALSE;
-
-/**
  * \brief Output full Seed Dispersal output
  */
 Bool outputSDData;
@@ -120,12 +114,8 @@ void disperseSeeds(int year) {
   double kl;
 
   double Pa;
-  if (!isRNGSeeded) {
-	  // FIXME: seed with appropriate iter, year, and cell_id
-	  // RNG ID 6, see `set_all_rngs()`
-	  RandSeed(SuperGlobals.randseed, RNG_INITSEQ(6, 0, 0, 0), &dispersal_rng);
-	  isRNGSeeded = TRUE;
-  }
+  // Set the dispersal_rng based on the current iteration and year. dispersal_rng id is 6
+  RandSeed(SuperGlobals.randseed, RNG_INITSEQ(6, gridCells[0][0].myGlobals.currIter, year, 0), &dispersal_rng);
 
   // Before we do anything we need to reset seedsPresent.
   for (row = 0; row < grid_Rows; ++row) {

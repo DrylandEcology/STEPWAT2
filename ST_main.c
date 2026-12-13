@@ -506,7 +506,7 @@ void set_all_rngs(
 	RandSeed(initstate, RNG_INITSEQ(3, iter, year, cell_id), &resgroups_rng);
 	RandSeed(initstate, RNG_INITSEQ(4, iter, year, cell_id), &species_rng);
 	RandSeed(initstate, RNG_INITSEQ(5, iter, year, cell_id), &grid_rng);
-	RandSeed(initstate, RNG_INITSEQ(6, iter, year, cell_id), &dispersal_rng);
+	/* RNG ID 6 is reserved for dispersal_rng, initialized separately. */
 	RandSeed(initstate, RNG_INITSEQ(7, iter, year, cell_id), &resource_rng);
 
 	/* Initialize RNGs with seed/state and sequence identifier that is
