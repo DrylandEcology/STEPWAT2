@@ -170,7 +170,7 @@
 # seedT = The seed production threshold upon which the probability of establishment is adjusted.
 #
 # name  Use  MRS   HMax    HSlope    B    U     V     seedN  seedT
-artr    1    0.5   0.50    0.00181   1.9  5     1.15  250    50
+artr    1    0.06   0.60    0.00181   1.9  5     1.15  1000    50
 trdu    0    0.5   0.25    0.8302    1.9  5     1.15  250    50
 cryp    0    0.5   0.25    0.8302    1.9  5     1.15  250    50
 amre    0    0.5   0.25    0.8302    1.9  5     1.15  250    50
