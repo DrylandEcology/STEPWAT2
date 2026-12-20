@@ -199,15 +199,15 @@ void SXW_Init( Bool init_SW, char *f_roots ) {
    
 
     // Find the SOILWAT2 vegetation type with the deepest rooting profile
-    SXW->NTrLyrs = SoilWatRun.SiteSim.n_transp_lyrs[0];
+    SXW->NTrLyrs = SoilWatRun->SiteSim.n_transp_lyrs[0];
 
     ForEachVegType(k) {
-        if (SoilWatRun.SiteSim.n_transp_lyrs[k] > SXW->NTrLyrs) {
-            SXW->NTrLyrs = SoilWatRun.SiteSim.n_transp_lyrs[k];
+        if (SoilWatRun->SiteSim.n_transp_lyrs[k] > SXW->NTrLyrs) {
+            SXW->NTrLyrs = SoilWatRun->SiteSim.n_transp_lyrs[k];
         }
     }
 
-    SXW->NSoLyrs = SoilWatRun.RunIn.SiteRunIn.n_layers;
+    SXW->NSoLyrs = SoilWatRun->RunIn.SiteRunIn.n_layers;
 
   /* Print general information to stdout.
      If we are using gridded mode this functionallity will be handled in ST_grid.c */
@@ -263,23 +263,23 @@ static void SXW_Reinit(char* SOILWAT_file, Bool zeroOutArrays) {
     SoilWatDomain.endyr = SoilWatDomain.startyr + SuperGlobals.runModelYears;
     SoilWatDomain.endend = Time_get_lastdoy_y(SoilWatDomain.endyr);
 
-    SW_CTL_setup_model(&SoilWatRun, &SoilWatDomain.OutDom, zeroOutArrays, &LogInfoSW);
+    SW_CTL_setup_model(SoilWatRun, &SoilWatDomain.OutDom, zeroOutArrays, &LogInfoSW);
 
-    SW_MDL_get_ModelRun(&SoilWatRun.ModelIn, &SoilWatDomain, NULL, &LogInfo);
+    SW_MDL_get_ModelRun(&SoilWatRun->ModelIn, &SoilWatDomain, NULL, &LogInfo);
 
  	// read user inputs
- 	SoilWatRun.ModelSim.runModelIterations = SuperGlobals.runModelIterations;
- 	SoilWatRun.ModelIn.runModelYears = SuperGlobals.runModelYears;
+ 	SoilWatRun->ModelSim.runModelIterations = SuperGlobals.runModelIterations;
+ 	SoilWatRun->ModelIn.runModelYears = SuperGlobals.runModelYears;
 
     SW_CTL_read_inputs_from_disk(
-        &SoilWatRun,
+        SoilWatRun,
         &SoilWatDomain,
         &SoilWatDomain.hasConsistentSoilLayerDepths,
         &LogInfoSW
        );
 
  	// initialize simulation run (based on user inputs)
- 	SW_CTL_init_run(&SoilWatRun, &LogInfoSW);
+ 	SW_CTL_init_run(SoilWatRun, &LogInfoSW);
 
     SW_DOM_soilProfile(
         &SoilWatDomain.netCDFInput,
@@ -287,15 +287,15 @@ static void SXW_Reinit(char* SOILWAT_file, Bool zeroOutArrays) {
         SoilWatDomain.hasConsistentSoilLayerDepths,
         &SoilWatDomain.nMaxSoilLayers,
         SoilWatDomain.depthsAllSoilLayers,
-        SoilWatRun.RunIn.SiteRunIn.n_layers,
-        SoilWatRun.RunIn.SoilRunIn.depths,
+        SoilWatRun->RunIn.SiteRunIn.n_layers,
+        SoilWatRun->RunIn.SoilRunIn.depths,
         &LogInfo
     );
 
     SW_OUT_setup_output(
         SoilWatDomain.nMaxSoilLayers,
-        SoilWatRun.VegEstabIn.count,
-        SoilWatRun.VegEstabIn.parms,
+        SoilWatRun->VegEstabIn.count,
+        SoilWatRun->VegEstabIn.parms,
         &SoilWatDomain.OutDom,
         &LogInfoSW
     );
@@ -320,7 +320,7 @@ static void SXW_Reinit(char* SOILWAT_file, Bool zeroOutArrays) {
  */
 void SXW_Reset(char* SOILWAT_file, Bool zeroOutArrays) {
     SW_DOM_deconstruct(&SoilWatDomain);
-	SW_CTL_clear_model(FALSE, &SoilWatRun); // don't reset output arrays
+	SW_CTL_clear_model(FALSE, SoilWatRun); // don't reset output arrays
 	SXW_Reinit(SOILWAT_file, zeroOutArrays);
 }
 
@@ -402,7 +402,7 @@ void SXW_SW_Setup_Echo(void) {
     fprintf(
         f,
         "\n================== %d ==============================\n",
-        SoilWatRun.ModelSim.year
+        SoilWatRun->ModelSim.year
     );
 
     fprintf(f, "Fractions\n\tType\tCover\n");
@@ -411,11 +411,11 @@ void SXW_SW_Setup_Echo(void) {
             f,
             "\t%s\t%f\n",
             key2veg[k],
-            SoilWatRun.RunIn.VegProdRunIn.veg[k].cov.fCover
+            SoilWatRun->RunIn.VegProdRunIn.veg[k].cov.fCover
         );
     }
     fprintf(
-        f, "\tBareGround: %f\n\n", SoilWatRun.RunIn.VegProdRunIn.bare_cov.fCover
+        f, "\tBareGround: %f\n\n", SoilWatRun->RunIn.VegProdRunIn.bare_cov.fCover
     );
 
     fprintf(f, "Monthly Production Values\n");
@@ -427,10 +427,10 @@ void SXW_SW_Setup_Echo(void) {
                 f,
                 "%u\t%f\t%f\t%f\t%f\n",
                 i + 1,
-                SoilWatRun.RunIn.VegProdRunIn.veg[k].litter[i],
-                SoilWatRun.RunIn.VegProdRunIn.veg[k].biomass[i],
-                SoilWatRun.RunIn.VegProdRunIn.veg[k].pct_live[i],
-                SoilWatRun.RunIn.VegProdRunIn.veg[k].lai_conv[i]
+                SoilWatRun->RunIn.VegProdRunIn.veg[k].litter[i],
+                SoilWatRun->RunIn.VegProdRunIn.veg[k].biomass[i],
+                SoilWatRun->RunIn.VegProdRunIn.veg[k].pct_live[i],
+                SoilWatRun->RunIn.VegProdRunIn.veg[k].lai_conv[i]
             );
         }
     }
@@ -439,10 +439,10 @@ void SXW_SW_Setup_Echo(void) {
     fprintf(f, "Soils Transp_coeff\nLayer");
     ForEachVegType(k) { fprintf(f, "\t%s", key2veg[k]); }
     fprintf(f, "\n");
-    ForEachSoilLayer(i, SoilWatRun.RunIn.SiteRunIn.n_layers) {
+    ForEachSoilLayer(i, SoilWatRun->RunIn.SiteRunIn.n_layers) {
         fprintf(f, "%u", i + 1);
         ForEachVegType(k) {
-            fprintf(f, "\t%f", SoilWatRun.RunIn.SoilRunIn.transp_coeff[k][i]);
+            fprintf(f, "\t%f", SoilWatRun->RunIn.SoilRunIn.transp_coeff[k][i]);
         }
         fprintf(f, "\n");
     }
@@ -470,7 +470,7 @@ void SXW_PrintDebug(Bool cleanup) {
 		debugCleanUp();
 	} else {
 		for (i = 0; i < _debugyrs_cnt; i++) {
-			if (SoilWatRun.ModelSim.year == _debugyrs[i]) {
+			if (SoilWatRun->ModelSim.year == _debugyrs[i]) {
 				SXW_SW_Setup_Echo();
 				_print_debuginfo();
 				break;
@@ -481,7 +481,7 @@ void SXW_PrintDebug(Bool cleanup) {
 				insertSXWInputSoils();
 				insertSXWOutputVars(SXWResources->_resource_cur, transp_window->added_transp);
 				insertSXWRgroupInfo(SXWResources->_resource_cur);
-				insertSXWOutputProd(&SoilWatRun.VegProdSim);
+				insertSXWOutputProd(&SoilWatRun->VegProdSim);
 				insertSXWRootsSum(SXWResources->_roots_active_sum);
 				insertSXWRootsRelative(SXWResources->_roots_active_rel);
 				insertSXWTranspiration();
@@ -1006,7 +1006,7 @@ void debugCleanUp() {
 
 void _print_debuginfo(void) {
 /*======================================================*/
-	SW_VEGPROD_SIM *v = &SoilWatRun.VegProdSim;
+	SW_VEGPROD_SIM *v = &SoilWatRun->VegProdSim;
 	TimeInt p;
 	LyrIndex t;
 	int l;
@@ -1052,7 +1052,7 @@ void _print_debuginfo(void) {
 			sum += SXW->transpTotal[Ilp(t, p)];
 	}
 
-	fprintf(f, "\n================== %d =============================\n", SoilWatRun.ModelSim.year);
+	fprintf(f, "\n================== %d =============================\n", SoilWatRun->ModelSim.year);
 	fprintf(f, "MAP = %d(mm)\tMAT = %5.2f(C)\tAET = %5.4f(cm)\tT = %5.4f(cm)\tTADDED = %5.4f(cm)\tAT = %5.4f(cm)\n\n", Env->ppt, Env->temp, SXW->aet, sum, transp_window->added_transp, sum + transp_window->added_transp);
 
 	fprintf(f, "Group     \tRelsize\tPR\tResource_cur\tResource_cur\n");
@@ -1080,7 +1080,7 @@ void _print_debuginfo(void) {
 			days = 30;
 		else if (p == Feb) { //February has either 28 or 29 days
 			days = 28;
-			if (isleapyear(SoilWatRun.ModelSim.year))
+			if (isleapyear(SoilWatRun->ModelSim.year))
 				days = 29;
 		} // all the other months have 31 days
 
@@ -1162,7 +1162,7 @@ void _print_debuginfo(void) {
 	ForEachTrPeriod(p)
 	{
 		fprintf(f, "%d : ", p + 1);
-		ForEachSoilLayer(t, SoilWatRun.RunIn.SiteRunIn.n_layers)
+		ForEachSoilLayer(t, SoilWatRun->RunIn.SiteRunIn.n_layers)
 			fprintf(f, "\t%5.4f", SXW->swc[Ilp(t, p)]);
 		fprintf(f, "\n");
 	}
@@ -1208,7 +1208,7 @@ int get_SW2_veg_index(int veg_prod_type) {
  /***********************************************************/
  //returns the number of transpiration layers correctly for each veg_prod_type
 int getNTranspLayers(int veg_prod_type) {
-  return SoilWatRun.SiteSim.n_transp_lyrs[veg_prod_type];
+  return SoilWatRun->SiteSim.n_transp_lyrs[veg_prod_type];
 }
 
 /** 

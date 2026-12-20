@@ -73,7 +73,7 @@ static void _update_productivity(RealF size[]);
 void _sxw_sw_setup (RealF sizes[]) {
 /*======================================================*/
 	int doy, k;
-	SW_VEGPROD_SIM *v = &SoilWatRun.VegProdSim;
+	SW_VEGPROD_SIM *v = &SoilWatRun->VegProdSim;
 
   _update_productivity(sizes);
   _update_transp_coeff();
@@ -103,13 +103,13 @@ void _sxw_sw_setup (RealF sizes[]) {
   each grid cell would store a local copy of `SW_Weather`.
 */
 void _sxw_generate_weather(void) {
-  SW_WEATHER_INPUTS *w = &SoilWatRun.WeatherIn;
-  SW_WEATHER_HIST **wh = &SoilWatRun.RunIn.weathRunAllHist;
-  SW_SKY_INPUTS *sky = &SoilWatRun.RunIn.SkyRunIn;
+  SW_WEATHER_INPUTS *w = &SoilWatRun->WeatherIn;
+  SW_WEATHER_HIST **wh = &SoilWatRun->RunIn.weathRunAllHist;
+  SW_SKY_INPUTS *sky = &SoilWatRun->RunIn.SkyRunIn;
 
-  deallocateAllWeather(&SoilWatRun.RunIn.weathRunAllHist);
+  deallocateAllWeather(&SoilWatRun->RunIn.weathRunAllHist);
   w->n_years = 1;
-  w->startYear = SoilWatRun.ModelIn.startyr + Globals->currYear - 1;
+  w->startYear = SoilWatRun->ModelIn.startyr + Globals->currYear - 1;
   SW_WTH_allocateAllWeather(wh, w->n_years, &LogInfoSW);
 
   if (!w->use_weathergenerator_only) {
@@ -141,30 +141,30 @@ void _sxw_generate_weather(void) {
     sky->cloudcov,
     sky->windspeed,
     sky->r_humidity,
-    SoilWatRun.RunIn.ModelRunIn.elevation,
-    SoilWatRun.ModelSim.cum_monthdays,
-    SoilWatRun.ModelSim.days_in_month,
+    SoilWatRun->RunIn.ModelRunIn.elevation,
+    SoilWatRun->ModelSim.cum_monthdays,
+    SoilWatRun->ModelSim.days_in_month,
     &LogInfoSW
     );
 
-  finalizeAllWeather(&SoilWatRun.MarkovIn, w, *wh, SoilWatRun.ModelSim.cum_monthdays,
-                      SoilWatRun.ModelSim.days_in_month, &LogInfoSW); // run the weather
+  finalizeAllWeather(&SoilWatRun->MarkovIn, w, *wh, SoilWatRun->ModelSim.cum_monthdays,
+                      SoilWatRun->ModelSim.days_in_month, &LogInfoSW); // run the weather
 }
 
 
 void _sxw_sw_run(void) {
 /*======================================================*/
-   SW_OUT_RUN *OutRun = &SoilWatRun.OutRun;
+   SW_OUT_RUN *OutRun = &SoilWatRun->OutRun;
    LyrIndex lyrno;
    TimeInt month;
    int vegType;
 
- 	SoilWatRun.ModelSim.year = SoilWatRun.ModelIn.startyr + Globals->currYear-1;
+ 	SoilWatRun->ModelSim.year = SoilWatRun->ModelIn.startyr + Globals->currYear-1;
 
    // Copy global values to SOILWAT2's SW_ALL to work with correct values
-   SoilWatRun.ModelSim.runModelIterations = SuperGlobals.runModelIterations;
-   SoilWatRun.ModelIn.runModelYears = SuperGlobals.runModelYears;
- 	SW_CTL_run_current_year(&SoilWatRun, &SoilWatDomain.OutDom, &LogInfoSW);
+   SoilWatRun->ModelSim.runModelIterations = SuperGlobals.runModelIterations;
+   SoilWatRun->ModelIn.runModelYears = SuperGlobals.runModelYears;
+ 	SW_CTL_run_current_year(SoilWatRun, &SoilWatDomain.OutDom, &LogInfoSW);
 
 
    // Copy the results of SOILWAT2's SXW values
@@ -212,28 +212,28 @@ static void _update_transp_coeff(void) {
     RealF sum[NVEGTYPES] = {0.};
 
     ForEachVegType(k) {
-        ForEachTranspLayer(l, SoilWatRun.SiteSim.n_transp_lyrs, k) {
-            SoilWatRun.RunIn.SoilRunIn.transp_coeff[k][l] = 0.;
+        ForEachTranspLayer(l, SoilWatRun->SiteSim.n_transp_lyrs, k) {
+            SoilWatRun->RunIn.SoilRunIn.transp_coeff[k][l] = 0.;
 
             ForEachGroup(g) {
                 if (RGroup[g]->veg_prod_type == k) {
                     if (getNTranspLayers(k)) {
-                        SoilWatRun.RunIn.SoilRunIn.transp_coeff[k][l] +=
+                        SoilWatRun->RunIn.SoilRunIn.transp_coeff[k][l] +=
                             SXWResources->_roots_max[Ilg(l, g)] *
                                 RGroup[g]->rgroupFractionOfVegTypeBiomass;
                     }
                 }
             }
 
-            sum[k] += SoilWatRun.RunIn.SoilRunIn.transp_coeff[k][l];
+            sum[k] += SoilWatRun->RunIn.SoilRunIn.transp_coeff[k][l];
         }
     }
 
     /* normalize coefficients to 1.0 If sum is 0, then the transp_coeff is also 0. */
     ForEachVegType(k) {
-        ForEachTranspLayer(l, SoilWatRun.SiteSim.n_transp_lyrs, k) {
+        ForEachTranspLayer(l, SoilWatRun->SiteSim.n_transp_lyrs, k) {
             if (!ZRO(sum[k])) {
-                SoilWatRun.RunIn.SoilRunIn.transp_coeff[k][l] /= sum[k];
+                SoilWatRun->RunIn.SoilRunIn.transp_coeff[k][l] /= sum[k];
             }
         }
     }
@@ -253,7 +253,7 @@ static void _update_productivity(RealF sizes[]) {
     TimeInt m;
     IntUS k;
 
-    SW_VEGPROD_RUN_INPUTS *v = &SoilWatRun.RunIn.VegProdRunIn;
+    SW_VEGPROD_RUN_INPUTS *v = &SoilWatRun->RunIn.VegProdRunIn;
     RealF totbmass = 0.0,
             *bmassg,
     vegTypeBiomass[NVEGTYPES] = {0.};

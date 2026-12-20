@@ -130,7 +130,8 @@ GlobalType     SuperGlobals;
 /** \brief Global struct holding variables describing the domain */
 SW_DOMAIN      SoilWatDomain;
 /** \brief Global struct holding SOILWAT2 variables*/
-SW_RUN         SoilWatRun;
+static SW_RUN nonGridSoilWatRun;
+SW_RUN         *SoilWatRun = &nonGridSoilWatRun;
 /** \brief Global struct holding log information (used by STEPWAT2) */
 LOG_INFO       LogInfo;
 /** \brief Global struct holding log information (used by SOILWAT2) */
@@ -177,7 +178,7 @@ int main(int argc, char **argv) {
 	 * was logged.  see generic.h */
     
     SW_DOM_init_ptrs(&SoilWatDomain);
-    SW_CTL_init_ptrs(&SoilWatRun);
+    SW_CTL_init_ptrs(SoilWatRun);
 
   SuperGlobals.prepare_IterationSummary = FALSE; // dont want to get soilwat output unless -o flag
   SuperGlobals.storeAllIterations = FALSE; // dont want to store all soilwat output iterations unless -i flag
@@ -204,19 +205,19 @@ int main(int argc, char **argv) {
 	parm_Initialize();
         
 	SXW_Init(TRUE, NULL); // allocate SOILWAT2-memory
-	SW_OUT_set_ncol(SoilWatDomain.nMaxSoilLayers, SoilWatRun.VegEstabIn.count,
+	SW_OUT_set_ncol(SoilWatDomain.nMaxSoilLayers, SoilWatRun->VegEstabIn.count,
                     SoilWatDomain.OutDom.ncol_OUT, SoilWatDomain.OutDom.nvar_OUT,
                     SoilWatDomain.OutDom.nsl_OUT, SoilWatDomain.OutDom.npft_OUT,
                     &LogInfo); // set number of output columns
- 	SW_OUT_set_colnames(SoilWatRun.RunIn.SiteRunIn.n_layers, SoilWatRun.VegEstabIn.parms,
+ 	SW_OUT_set_colnames(SoilWatRun->RunIn.SiteRunIn.n_layers, SoilWatRun->VegEstabIn.parms,
  						SoilWatDomain.OutDom.ncol_OUT,
  						SoilWatDomain.OutDom.colnames_OUT, &LogInfo); // set column names for output files
 
  	if (SuperGlobals.prepare_IterationSummary) {
- 		SW_OUT_create_summary_files(&SoilWatDomain.OutDom, &SoilWatRun.SW_PathOutputs,
+ 		SW_OUT_create_summary_files(&SoilWatDomain.OutDom, &SoilWatRun->SW_PathOutputs,
                                     SoilWatDomain.SW_PathInputs.txtInFiles,
-                                    SoilWatRun.RunIn.SiteRunIn.n_layers, &LogInfo);
-        SW_OUT_construct_outarray(1, &SoilWatDomain.OutDom, &SoilWatRun.OutRun, &LogInfo);
+                                    SoilWatRun->RunIn.SiteRunIn.n_layers, &LogInfo);
+        SW_OUT_construct_outarray(1, &SoilWatDomain.OutDom, &SoilWatRun->OutRun, &LogInfo);
  	}
         
 	/* Connect to ST db and insert static data */
@@ -231,12 +232,12 @@ int main(int argc, char **argv) {
 	for (iter = 1; iter <= SuperGlobals.runModelIterations; iter++) {
 		Plot_Initialize();
 
-		Globals->currIter = SoilWatRun.OutRun.currIter = iter;
+		Globals->currIter = SoilWatRun->OutRun.currIter = iter;
 
 		if (SuperGlobals.storeAllIterations) {
- 			SW_OUT_create_iteration_files(&SoilWatDomain.OutDom, &SoilWatRun.SW_PathOutputs,
+ 			SW_OUT_create_iteration_files(&SoilWatDomain.OutDom, &SoilWatRun->SW_PathOutputs,
                                           iter, SoilWatDomain.SW_PathInputs.txtInFiles,
-                                          SoilWatRun.RunIn.SiteRunIn.n_layers, &LogInfo);
+                                          SoilWatRun->RunIn.SiteRunIn.n_layers, &LogInfo);
 		}
 
 		if (SuperGlobals.prepare_IterationSummary) {
@@ -314,7 +315,7 @@ int main(int argc, char **argv) {
 					insertSXWInputSoils();
 					insertSXWOutputVars(SXWResources->_resource_cur, transp_window->added_transp);
 					insertSXWRgroupInfo(SXWResources->_resource_cur);
-					insertSXWOutputProd(&SoilWatRun.VegProdSim);
+					insertSXWOutputProd(&SoilWatRun->VegProdSim);
 					insertSXWRootsSum(SXWResources->_roots_active_sum);
 					insertSXWRootsRelative(SXWResources->_roots_active_rel);
 					insertSXWTranspiration();
@@ -364,9 +365,9 @@ int main(int argc, char **argv) {
     SXW_PrintDebug(1);
   }
 
-  SW_OUT_close_files(&SoilWatRun.SW_PathOutputs, &SoilWatDomain.OutDom, &LogInfo);
+  SW_OUT_close_files(&SoilWatRun->SW_PathOutputs, &SoilWatDomain.OutDom, &LogInfo);
   SW_DOM_deconstruct(&SoilWatDomain);
-  SW_CTL_clear_model(TRUE, &SoilWatRun); // de-allocate all memory
+  SW_CTL_clear_model(TRUE, SoilWatRun); // de-allocate all memory
   free_all_sxw_memory();
   freeMortalityMemory();
 
@@ -512,7 +513,7 @@ void set_all_rngs(
 	/* Initialize RNGs with seed/state and sequence identifier that is
 		 reproducible and unique among RNGs, iterations, and year
 		 but not grid cells */
-	RandSeed(initstate, RNG_INITSEQ(8, iter, year, 0), &SoilWatRun.MarkovIn.markov_rng);
+	RandSeed(initstate, RNG_INITSEQ(8, iter, year, 0), &SoilWatRun->MarkovIn.markov_rng);
 }
 
 

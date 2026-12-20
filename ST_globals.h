@@ -33,7 +33,7 @@ extern BmassQMType    BmassQM;
 extern MortFlagsType  MortFlags;
 extern GlobalType     SuperGlobals;
 extern SW_DOMAIN      SoilWatDomain;
-extern SW_RUN SoilWatRun;
+extern SW_RUN *SoilWatRun;
 extern LOG_INFO LogInfo;
 extern LOG_INFO LogInfoSW;
 
