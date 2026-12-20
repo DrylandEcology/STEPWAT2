@@ -323,7 +323,7 @@ void outputDispersalEvents(char* filePrefix) {
  * \ingroup SEED_DISPERSAL
  */
 void freeDispersalMemory(void) {
-    if(outputDispersalEvents){
+    if(outputSeedAvailability){
       _freeSeedAvailability();
     }
     DispersalEvent* thisEvent = _firstEvent;
