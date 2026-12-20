@@ -235,6 +235,8 @@ typedef struct grid_cell_st
 	/** \brief  Soil layer information specific to this cell. */
 	SoilType mySoils;
 	/* ------------------ End Soils --------------------- */
+
+	SW_RUN swRun;
 } CellType;
 
 /**************************** Enumerators *********************************/

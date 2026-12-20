@@ -150,10 +150,16 @@ void runSpinup(void){
     } /* end model run for this year*/
 
     ChDir(grid_directories[GRID_DIRECTORY_STEPWAT_INPUTS]);
-    SXW_Reset(gridCells[0][0].mySXW->f_watin, TRUE);
+    for (i = 0; i < grid_Rows; ++i) {
+    		for (j = 0; j < grid_Cols; ++j) {
+				load_cell(i, j);
+				SXW_Reset(gridCells[i][j].mySXW->f_watin, TRUE);
+				unload_cell();
+		}
+	}
     //TODO: This is a shortcut. swc history is not used and shouldn't be until this is fixed.
-    free(SoilWatRun.SoilWatIn.hist.file_prefix);
-    SoilWatRun.SoilWatIn.hist.file_prefix = NULL;
+    //free(SoilWatRun->SoilWatIn.hist.file_prefix);
+    //SoilWatRun->SoilWatIn.hist.file_prefix = NULL;
     ChDir("..");
 
 	_endSpinup();

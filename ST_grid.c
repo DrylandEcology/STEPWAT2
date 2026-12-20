@@ -240,8 +240,8 @@ void runGrid(void)
 	_init_grid_inputs();			// reads the grid inputs in & initializes the global grid variables
 	initColonization(grid_files[GRID_FILE_COLONIZATION]);
 	//SWC hist file prefix needs to be cleared
-	free(SoilWatRun.SoilWatIn.hist.file_prefix);
-	SoilWatRun.SoilWatIn.hist.file_prefix = NULL;
+	//free(SoilWatRun->SoilWatIn.hist.file_prefix);
+	//SoilWatRun->SoilWatIn.hist.file_prefix = NULL;
 
 	printGeneralInfo();
 
@@ -252,32 +252,53 @@ void runGrid(void)
         However, we are running from the testing.sagebrush.master directory. To find the
         location of the SOILWAT input files we need to manually set SXW->f_watin. */
 		ChDir(grid_directories[GRID_DIRECTORY_STEPWAT_INPUTS]);
-		SXW_Reset(gridCells[0][0].mySXW->f_watin, TRUE);
+		for (i = 0; i < grid_Rows; ++i) {
+    		for (j = 0; j < grid_Cols; ++j) {
+			load_cell(i,j);
+			SXW_Reset(gridCells[i][j].mySXW->f_watin, TRUE);
+			unload_cell();
+		}
+	}
 		ChDir("..");
 	}
 
-	// SOILWAT resets SoilWatRun.WeatherIn.name_prefix every iteration. This is not the behavior we want
+	// SOILWAT resets SoilWatRun->WeatherIn.name_prefix every iteration. This is not the behavior we want
 	// so the name is stored here.
 	char SW_prefix_permanent[MAX_FILENAMESIZE - 5]; // see `SW_WEATHER`: subtract 4-digit 'year' file type extension
 	sprintf(SW_prefix_permanent, "%s/%s", 
 			grid_directories[GRID_DIRECTORY_STEPWAT_INPUTS],
-			SoilWatRun.WeatherIn.name_prefix);
+			gridCells[0][0].swRun.WeatherIn.name_prefix);
 
 
   _init_soilwat_outputs(grid_files[GRID_FILE_SOILWAT2_OUTPUT]);
-    SW_OUT_set_ncol(SoilWatDomain.nMaxSoilLayers, SoilWatRun.VegEstabIn.count,
+  int numberofSoilWatOutPutCells = _getNumberSOILWAT2OutputCells();
+    SW_OUT_set_ncol(SoilWatDomain.nMaxSoilLayers, gridCells[0][0].swRun.VegEstabIn.count,
                     SoilWatDomain.OutDom.ncol_OUT, SoilWatDomain.OutDom.nvar_OUT,
                     SoilWatDomain.OutDom.nsl_OUT, SoilWatDomain.OutDom.npft_OUT,
                     &LogInfo); // set number of output columns
-	SW_OUT_set_colnames(SoilWatRun.RunIn.SiteRunIn.n_layers, SoilWatRun.VegEstabIn.parms,
+	SW_OUT_set_colnames(gridCells[0][0].swRun.RunIn.SiteRunIn.n_layers, gridCells[0][0].swRun.VegEstabIn.parms,
  						SoilWatDomain.OutDom.ncol_OUT,
  						SoilWatDomain.OutDom.colnames_OUT, &LogInfo); // set column names for output files
-   if (_getNumberSOILWAT2OutputCells() > 0) {
- 		SW_OUT_create_summary_files(&SoilWatDomain.OutDom, &SoilWatRun.SW_PathOutputs,
+
+	if(numberofSoilWatOutPutCells > 0){
+		SW_OUT_create_summary_files(&SoilWatDomain.OutDom, &gridCells[0][0].swRun.SW_PathOutputs,
                                     SoilWatDomain.SW_PathInputs.txtInFiles,
-                                    SoilWatRun.RunIn.SiteRunIn.n_layers, &LogInfo);
-        SW_OUT_construct_outarray(grid_Cols * grid_Rows, &SoilWatDomain.OutDom, &SoilWatRun.OutRun, &LogInfo);
-    }
+                                    gridCells[0][0].swRun.RunIn.SiteRunIn.n_layers, &LogInfo);
+	}
+   for (i = 0; i < grid_Rows; ++i) {
+    for (j = 0; j < grid_Cols; ++j) {
+        CellType *cell = &gridCells[i][j];
+
+        if (cell->generateSWOutput){
+            SW_OUT_construct_outarray(
+                1,
+                &SoilWatDomain.OutDom,
+                &cell->swRun.OutRun,
+                &LogInfo
+            );
+        	}
+    	}
+	}
 
 	for (iter = 1; iter <= SuperGlobals.runModelIterations; iter++)
 	{ //for each iteration
@@ -285,20 +306,20 @@ void runGrid(void)
 		 * 06/15/2016 (akt) Added resetting correct historical weather file path,
 		 * as it was resetting to original path value (that was not correct for grid version)from input file after every iteration
 		 */
-		sprintf(SoilWatRun.WeatherIn.name_prefix, "%s", SW_prefix_permanent); //updates the directory of the weather files so SOILWAT2 can find them
+		//sprintf(SoilWatRun->WeatherIn.name_prefix, "%s", SW_prefix_permanent); //updates the directory of the weather files so SOILWAT2 can find them
 
 		if (SuperGlobals.storeAllIterations) {
- 			SW_OUT_create_iteration_files(&SoilWatDomain.OutDom, &SoilWatRun.SW_PathOutputs,
+ 			SW_OUT_create_iteration_files(&SoilWatDomain.OutDom, &SoilWatRun->SW_PathOutputs,
                                           iter, SoilWatDomain.SW_PathInputs.txtInFiles,
-                                          SoilWatRun.RunIn.SiteRunIn.n_layers, &LogInfo);
+                                          SoilWatRun->RunIn.SiteRunIn.n_layers, &LogInfo);
 		}
 		// Initialize the plot for each grid cell
 		for (i = 0; i < grid_Rows; i++){
 			for (j = 0; j < grid_Cols; j++){
 				load_cell(i, j);
 				Plot_Initialize();
-				Globals->currIter = SoilWatRun.OutRun.currIter = iter;
-
+				Globals->currIter = SoilWatRun->OutRun.currIter = iter;
+				sprintf(SoilWatRun->WeatherIn.name_prefix, "%s", SW_prefix_permanent); 
                 if (_getNumberSOILWAT2OutputCells() > 0) {
 			        SoilWatDomain.OutDom.print_IterationSummary =
 						(Bool) (Globals->currIter == SuperGlobals.runModelIterations);
@@ -396,8 +417,8 @@ void runGrid(void)
 				unload_cell();
 			}
 		}
-		free(SoilWatRun.SoilWatIn.hist.file_prefix);
-		SoilWatRun.SoilWatIn.hist.file_prefix = NULL;
+		//free(SoilWatRun->SoilWatIn.hist.file_prefix);
+		//SoilWatRun->SoilWatIn.hist.file_prefix = NULL;
 		ChDir("..");
 
 	} /* end iterations */
@@ -554,8 +575,8 @@ static void _init_SXW_inputs(Bool init_SW, char *f_roots)
 	if (init_SW)
 	{
 		char aString[2048];
-		sprintf(aString, "%s/%s", grid_directories[GRID_DIRECTORY_STEPWAT_INPUTS], SoilWatRun.WeatherIn.name_prefix);
-		sprintf(SoilWatRun.WeatherIn.name_prefix, "%s", aString); //updates the directory correctly for the weather files so soilwat can find them
+		sprintf(aString, "%s/%s", grid_directories[GRID_DIRECTORY_STEPWAT_INPUTS], SoilWatRun->WeatherIn.name_prefix);
+		sprintf(SoilWatRun->WeatherIn.name_prefix, "%s", aString); //updates the directory correctly for the weather files so soilwat can find them
 	}
 }
 
@@ -706,6 +727,7 @@ static void _allocate_gridCells(int rows, int cols){
 			setWildfireClimate(NULL);
 			initWildfireClimate();
 			gridCells[i][j].myWildfireClimate = getWildfireClimate();
+			SW_CTL_init_ptrs(&gridCells[i][j].swRun);
 		}
 	}
 }
@@ -977,6 +999,7 @@ void free_grid_memory(void)
             free(gridCells[i][j].mySoils.trco_grassC3);
             free(gridCells[i][j].mySoils.trco_grassC4);
             free(gridCells[i][j]._Gwf);
+			SW_CTL_clear_model(TRUE, &gridCells[i][j].swRun);
 		}
 	}
 
@@ -1049,17 +1072,18 @@ void load_cell(int row, int col){
 
     SoilWatDomain.OutDom.prepare_IterationSummary = gridCells[row][col].generateSWOutput;
 
+	SoilWatRun = &gridCells[row][col].swRun;
 	// If we have read in the soil information num_layers will be > 0.
 	// Otherwise we haven't read the file so there is no point wasting time on this.
 	if(gridCells[row][col].mySoils.num_layers > 0){
 		RealD soilRegionsLowerBounds[3] = { 30, 70, 100 };
         set_soillayers(
-            &SoilWatRun.VegProdIn,
-            &SoilWatRun.SiteIn,
-            &SoilWatRun.RunIn.SiteRunIn,
-            &SoilWatRun.SiteSim,
-            &SoilWatRun.RunIn.SoilRunIn,
-            SoilWatRun.VegProdIn.veg,
+            &SoilWatRun->VegProdIn,
+            &SoilWatRun->SiteIn,
+            &SoilWatRun->RunIn.SiteRunIn,
+            &SoilWatRun->SiteSim,
+            &SoilWatRun->RunIn.SoilRunIn,
+            SoilWatRun->VegProdIn.veg,
             gridCells[row][col].mySoils.num_layers,
             gridCells[row][col].mySoils.depth,
             gridCells[row][col].mySoils.matricd,
@@ -1078,7 +1102,7 @@ void load_cell(int row, int col){
             gridCells[row][col].mySoils.fractionWeight_om,
             3,
             soilRegionsLowerBounds,
-            &SoilWatRun.RunIn.SiteRunIn.n_layers,
+            &SoilWatRun->RunIn.SiteRunIn.n_layers,
             &LogInfo
         );
 	}
@@ -1095,12 +1119,12 @@ void load_cell(int row, int col){
 	// the previous year (and not be zeroed out).
 	// FIXME: remove once SOILWAT2 is re-entrant or
 	// gridded code manages SOILWAT2 globals.
-	SW_WTH_init_run(&SoilWatRun.WeatherSim);
+	SW_WTH_init_run(&SoilWatRun->WeatherSim);
 	//SW_SIT_init_run();
-	SW_FLW_init_run(&SoilWatRun.SoilWatSim);
-	SW_ST_init_run(&SoilWatRun.StRegSimVals);
-	SW_SWC_init_run(&SoilWatRun.SoilWatSim, &SoilWatRun.SiteSim,
- 					&SoilWatRun.WeatherSim.temp_snow, &SoilWatRun.WeatherSim.snow_age, SoilWatRun.RunIn.SiteRunIn.n_layers);
+	SW_FLW_init_run(&SoilWatRun->SoilWatSim);
+	SW_ST_init_run(&SoilWatRun->StRegSimVals);
+	SW_SWC_init_run(&SoilWatRun->SoilWatSim, &SoilWatRun->SiteSim,
+ 					&SoilWatRun->WeatherSim.temp_snow, &SoilWatRun->WeatherSim.snow_age, SoilWatRun->RunIn.SiteRunIn.n_layers);
 }
 
 /**
@@ -1121,6 +1145,7 @@ void unload_cell(){
 	Env = NULL;
 	Plot = NULL;
 	Globals = NULL;
+	SoilWatRun = NULL;
 	// Nullify the accumulators
 	stat_Copy_Accumulators(NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,FALSE);
 	// Nullify sxw
